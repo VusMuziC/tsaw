@@ -47,8 +47,8 @@ function page_foot(): void
     ?>
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p>&copy; <?= date('Y') ?> <?= h(BOOK_AUTHOR) ?>. All rights reserved.</p>
-    <p><a href="/privacy.php">Privacy</a></p>
+    <p class="motto">Read. Reflect. Be informed. <span>Knowledge is power.</span></p>
+    <p>&copy; <?= date('Y') ?> <?= h(BOOK_AUTHOR) ?>. All rights reserved. &middot; <a href="/privacy.php">Privacy</a></p>
   </div>
 </footer>
 </body>

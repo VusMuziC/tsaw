@@ -90,16 +90,25 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
       <p class="kicker">A book by <?= h(BOOK_AUTHOR) ?></p>
       <h1><?= h(BOOK_TITLE) ?></h1>
       <p class="subtitle"><?= h(BOOK_SUBTITLE) ?></p>
-      <p class="lead">What happens when a political system becomes more powerful than the people elected to serve it?</p>
+      <p class="tagline">Uncover the truth<span aria-hidden="true">&hellip;</span> Understand the power<span aria-hidden="true">&hellip;</span> See the bigger picture.</p>
+      <p class="lead">A thought-provoking book that explores South African politics, leadership and the forces that shape our country.</p>
       <?php if ($stats && $stats['count']): ?>
         <p class="rating-line"><?= stars_html((int) round($stats['average']), $stats['average'] . ' out of 5 stars') ?>
           <span><?= h(number_format($stats['average'], 1)) ?> from <?= (int) $stats['count'] ?> reader review<?= $stats['count'] === 1 ? '' : 's' ?></span></p>
       <?php endif; ?>
       <p class="actions">
-        <a class="btn btn-primary" href="#buy">Buy the book</a>
+        <a class="btn btn-primary" href="#buy">Order now &middot; R<?= (int) $cfg['price_one'] ?></a>
         <a class="btn btn-ghost" href="#write-review">Review the book</a>
       </p>
     </div>
+  </div>
+  <div class="wrap">
+    <ul class="themes" aria-label="What the book offers">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z M12 6v13.5" /></svg><span>Insightful analysis</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18 M7 21h10 M4 7h16 M6 7l-3 7h6z M18 7l-3 7h6z" /></svg><span>Powerful perspectives</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18" /></svg><span>A deeper understanding</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" /><circle cx="16" cy="8" r="3" /><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6 M10 20c0-3.5 2.7-6 6-6s6 2.5 6 6" /></svg><span>A call for change</span></li>
+    </ul>
   </div>
 </section>
 
@@ -116,10 +125,17 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
   <div class="wrap narrow">
     <h2>Buy the book</h2>
     <div class="buy-grid">
-      <div class="buy-card">
-        <h3>Buy direct from the author</h3>
-        <p>E-book and signed hardcopy, paid securely online and delivered in South Africa.</p>
-        <p class="soon">Coming soon</p>
+      <div class="buy-card buy-main">
+        <h3>Order from the author</h3>
+        <div class="prices">
+          <p><span class="price">R<?= (int) $cfg['price_one'] ?></span> 1 copy</p>
+          <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies</p>
+        </div>
+        <?php if ($cfg['whatsapp'] !== ''): ?>
+          <a class="btn btn-whatsapp" href="https://wa.me/<?= h($cfg['whatsapp']) ?>?text=<?= rawurlencode('Hi Francisco, I would like to order The System Always Wins. Number of copies: ___. My name: ___. Delivery area: ___.') ?>" rel="noopener" target="_blank">Order on WhatsApp</a>
+          <p class="hint">WhatsApp <?= h(preg_replace('/^27(\d{2})(\d{3})(\d{4})$/', '0$1 $2 $3', $cfg['whatsapp'])) ?>. Delivery and payment are arranged with you there.</p>
+        <?php endif; ?>
+        <p class="soon">Card payment on this site: coming soon</p>
       </div>
       <div class="buy-card">
         <h3>Amazon</h3>
