@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-const TSAW_VERSION = '1';
+const TSAW_VERSION = '2';
 
 function tsaw_config(): array
 {
@@ -21,6 +21,10 @@ function tsaw_config(): array
             'author_email'      => '',
             'moderation_secret' => '',
             'amazon_url'        => '',
+            // From the book's own advert; tsaw-config.php can change them.
+            'whatsapp'          => '27640471895',
+            'price_one'         => 160,
+            'price_two'         => 300,
             'db'                => [],
             'mail'              => [],
         ];
