@@ -1,0 +1,15 @@
+# tsaw.co.za — keep the code folders and notes off the web.
+Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(includes|sql|\.git)(/|$) - [F,L]
+</IfModule>
+<FilesMatch "\.(md|sql|log)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType text/css "access plus 7 days"
+</IfModule>
