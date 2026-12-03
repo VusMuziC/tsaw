@@ -1,0 +1,205 @@
+<?php
+/*
+ * The author's dashboard: reader reviews (approve, hide, delete) and orders (status and a
+ * private note). Sign-in is for the people listed under 'admins' in tsaw-config.php; see
+ * includes/admin.php. Every change is a POST with the form token.
+ */
+declare(strict_types=1);
+require __DIR__ . '/includes/bootstrap.php';
+require __DIR__ . '/includes/mail.php';
+require __DIR__ . '/includes/reviews.php';
+require __DIR__ . '/includes/orders.php';
+require __DIR__ . '/includes/admin.php';
+require __DIR__ . '/includes/layout.php';
+tsaw_headers();
+header('X-Robots-Tag: noindex, nofollow');
+header('Cache-Control: no-store');
+tsaw_session();
+
+$db = db();
+$admin = admin_current();
+$errors = [];
+$flash = $_SESSION['admin_flash'] ?? null;
+unset($_SESSION['admin_flash']);
+$madeHash = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $do = (string) ($_POST['do'] ?? '');
+    if (!csrf_ok($_POST['csrf'] ?? null)) {
+        $errors[] = 'The page expired. Please try again.';
+    } elseif ($do === 'login') {
+        if (admin_locked($db)) {
+            $errors[] = 'Too many wrong passwords. Please wait 15 minutes and try again.';
+        } elseif (admin_login($db, (string) ($_POST['email'] ?? ''), (string) ($_POST['password'] ?? ''))) {
+            header('Location: /admin.php'); exit;
+        } else {
+            $errors[] = 'That email and password do not match.';
+        }
+    } elseif ($do === 'make_hash' && !admin_list()) {
+        // Set-up only (no admin yet): turn a password into the hash for tsaw-config.php.
+        $pw = (string) ($_POST['new_password'] ?? '');
+        if (mb_strlen($pw) < 10) $errors[] = 'Use at least 10 characters.';
+        else $madeHash = password_hash($pw, PASSWORD_DEFAULT);
+    } elseif ($do === 'logout') {
+        admin_logout();
+        header('Location: /admin.php'); exit;
+    } elseif ($admin && $db) {
+        $id = (int) ($_POST['id'] ?? 0);
+        $view = ($_POST['view'] ?? '') === 'orders' ? 'orders' : 'reviews';
+        $filter = preg_replace('/[^a-z]/', '', (string) ($_POST['filter'] ?? ''));
+        try {
+            if ($do === 'review_status' && in_array($_POST['status'] ?? '', ['approved', 'rejected', 'pending'], true)) {
+                review_set_status($db, $id, $_POST['status']);
+                $_SESSION['admin_flash'] = ['approved' => 'Approved: it shows on the site.', 'rejected' => 'Hidden from the site.', 'pending' => 'Moved back to waiting.'][$_POST['status']];
+            } elseif ($do === 'review_delete') {
+                review_delete($db, $id);
+                $_SESSION['admin_flash'] = 'Review deleted.';
+            } elseif ($do === 'order_status') {
+                order_set_status($db, $id, (string) ($_POST['status'] ?? ''));
+                $_SESSION['admin_flash'] = order_ref($id) . ': marked ' . (ORDER_STATUSES[$_POST['status'] ?? ''] ?? '');
+            } elseif ($do === 'order_note') {
+                order_set_note($db, $id, (string) ($_POST['note'] ?? ''));
+                $_SESSION['admin_flash'] = order_ref($id) . ': note saved.';
+            }
+        } catch (\Throwable $e) {
+            error_log('tsaw admin: ' . $e->getMessage());
+            $_SESSION['admin_flash'] = 'That did not save. Please try again.';
+        }
+        header('Location: /admin.php?view=' . $view . ($filter !== '' ? '&filter=' . $filter : '') . ($id ? '#item-' . $id : '')); exit;
+    }
+}
+
+$view = ($_GET['view'] ?? '') === 'orders' ? 'orders' : 'reviews';
+$reviewFilters = ['pending' => 'Waiting', 'approved' => 'On the site', 'rejected' => 'Hidden', 'all' => 'All'];
+$orderFilters = ['new' => 'New', 'contacted' => 'Contacted', 'paid' => 'Paid', 'sent' => 'Sent', 'cancelled' => 'Cancelled', 'all' => 'All'];
+$filters = $view === 'orders' ? $orderFilters : $reviewFilters;
+$filter = isset($filters[$_GET['filter'] ?? '']) ? $_GET['filter'] : ($view === 'orders' ? 'all' : 'pending');
+
+$counts = ['pending' => 0, 'new' => 0];
+$items = [];
+$dbProblem = false;
+if ($admin && $db) {
+    try {
+        $counts['pending'] = (int) $db->query("SELECT COUNT(*) FROM reviews WHERE status = 'pending'")->fetch_row()[0];
+        $counts['new'] = (int) $db->query("SELECT COUNT(*) FROM orders WHERE status = 'new'")->fetch_row()[0];
+        $items = $view === 'orders' ? orders_list($db, $filter) : reviews_list($db, $filter);
+    } catch (\Throwable $e) {
+        error_log('tsaw admin load: ' . $e->getMessage());
+        $dbProblem = true;
+    }
+}
+$csrf = csrf_token();
+$hidden = fn(string $do, int $id = 0) => '<input type="hidden" name="csrf" value="' . h($csrf) . '"><input type="hidden" name="do" value="' . h($do) . '">'
+    . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="view" value="' . h($view) . '"><input type="hidden" name="filter" value="' . h($filter) . '">';
+$when = fn($s) => $s ? date('j M Y, H:i', strtotime((string) $s)) : '';
+
+page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
+?>
+<main id="main" class="section admin">
+  <div class="wrap">
+<?php if (!$admin): ?>
+    <div class="narrow-box">
+      <h1>Dashboard</h1>
+      <?php if ($errors): ?><div class="notice notice-error" role="alert"><?= h(implode(' ', $errors)) ?></div><?php endif; ?>
+      <?php if (!admin_list()): ?>
+        <div class="form-card">
+          <h2>Set up the sign-in</h2>
+          <p>No one can sign in yet. Choose a password below: this page turns it into a code (a hash) that goes in <code>tsaw-config.php</code>, under <code>'admins'</code>. The password itself is not saved anywhere.</p>
+          <?php if ($madeHash): ?>
+            <p><strong>Copy this into tsaw-config.php:</strong></p>
+            <pre class="code">'admins' => [
+    ['name' => 'Francisco', 'email' => 'YOUR EMAIL', 'password_hash' => '<?= h($madeHash) ?>'],
+],</pre>
+            <p class="hint">Then sign in here with that email and the password you typed.</p>
+          <?php else: ?>
+            <form method="post">
+              <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="do" value="make_hash">
+              <div class="field"><label for="new_password">New password <span class="hint">at least 10 characters</span></label><input id="new_password" name="new_password" type="password" minlength="10" autocomplete="new-password" required></div>
+              <button class="btn btn-primary" type="submit">Make the code</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      <?php else: ?>
+        <form method="post" class="form-card">
+          <input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="do" value="login">
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required></div>
+          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+      <?php endif; ?>
+    </div>
+<?php else: ?>
+    <div class="admin-top">
+      <h1>Dashboard</h1>
+      <form method="post"><input type="hidden" name="csrf" value="<?= h($csrf) ?>"><input type="hidden" name="do" value="logout">
+        <span class="muted"><?= h($admin['name'] ?? $admin['email']) ?></span> <button class="btn btn-ghost btn-small" type="submit">Sign out</button></form>
+    </div>
+    <?php if ($flash): ?><div class="notice notice-ok" role="status"><?= h($flash) ?></div><?php endif; ?>
+    <?php if (!$db || $dbProblem): ?>
+      <div class="notice notice-error" role="alert">The database is not ready. Check the 'db' settings in tsaw-config.php and that sql/schema.sql has been run.</div>
+    <?php endif; ?>
+
+    <nav class="tabs" aria-label="Dashboard sections">
+      <a href="/admin.php?view=reviews"<?= $view === 'reviews' ? ' aria-current="page"' : '' ?>>Reviews<?php if ($counts['pending']): ?> <span class="badge"><?= $counts['pending'] ?> waiting</span><?php endif; ?></a>
+      <a href="/admin.php?view=orders"<?= $view === 'orders' ? ' aria-current="page"' : '' ?>>Orders<?php if ($counts['new']): ?> <span class="badge"><?= $counts['new'] ?> new</span><?php endif; ?></a>
+    </nav>
+    <p class="filters">
+      <?php foreach ($filters as $k => $label): ?>
+        <a href="/admin.php?view=<?= $view ?>&amp;filter=<?= $k ?>"<?= $filter === $k ? ' aria-current="true"' : '' ?>><?= h($label) ?></a>
+      <?php endforeach; ?>
+    </p>
+
+    <?php if (!$items): ?>
+      <p class="muted">Nothing here.</p>
+    <?php elseif ($view === 'reviews'): ?>
+      <ol class="review-list">
+        <?php foreach ($items as $r): $id = (int) $r['id']; ?>
+          <li class="review" id="item-<?= $id ?>">
+            <div class="review-head"><?= stars_html((int) $r['rating']) ?>
+              <?php if (!empty($r['title'])): ?><strong class="review-title"><?= h($r['title']) ?></strong><?php endif; ?>
+              <span class="pill pill-<?= h($r['status']) ?>"><?= h($reviewFilters[$r['status']] ?? $r['status']) ?></span></div>
+            <p class="review-body"><?= nl2br(h($r['body'])) ?></p>
+            <p class="review-by"><?= h($r['name']) ?><?= !empty($r['location']) ? ', ' . h($r['location']) : '' ?> &middot; <a href="mailto:<?= h($r['email']) ?>"><?= h($r['email']) ?></a> &middot; <?= h($when($r['created_at'])) ?></p>
+            <div class="row-actions">
+              <?php if ($r['status'] !== 'approved'): ?><form method="post"><?= $hidden('review_status', $id) ?><input type="hidden" name="status" value="approved"><button class="btn btn-primary btn-small" type="submit">Approve</button></form><?php endif; ?>
+              <?php if ($r['status'] !== 'rejected'): ?><form method="post"><?= $hidden('review_status', $id) ?><input type="hidden" name="status" value="rejected"><button class="btn btn-ghost btn-small" type="submit"><?= $r['status'] === 'approved' ? 'Hide from site' : 'Reject' ?></button></form><?php endif; ?>
+              <details class="danger-zone"><summary>Delete</summary>
+                <form method="post"><?= $hidden('review_delete', $id) ?><button class="btn btn-danger btn-small" type="submit">Delete for good</button></form></details>
+            </div>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+    <?php else: ?>
+      <ol class="review-list">
+        <?php foreach ($items as $o): $id = (int) $o['id']; $opt = order_options()[$o['copies']] ?? ['label' => $o['copies']]; ?>
+          <li class="review" id="item-<?= $id ?>">
+            <div class="review-head"><strong class="review-title"><?= h(order_ref($id)) ?></strong>
+              <span class="pill pill-<?= h($o['status']) ?>"><?= h(ORDER_STATUSES[$o['status']] ?? $o['status']) ?></span>
+              <span class="muted"><?= h($when($o['created_at'])) ?></span></div>
+            <dl class="order-dl">
+              <dt>Name</dt><dd><?= h($o['name']) ?></dd>
+              <dt>Phone</dt><dd><a href="tel:<?= h(preg_replace('/[^\d+]/', '', $o['phone'])) ?>"><?= h($o['phone']) ?></a> &middot; <a href="https://wa.me/<?= h(order_wa_number($o['phone'])) ?>" rel="noopener" target="_blank">WhatsApp</a></dd>
+              <?php if (!empty($o['email'])): ?><dt>Email</dt><dd><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a></dd><?php endif; ?>
+              <dt>Copies</dt><dd><?= h($opt['label']) ?><?= $o['price'] !== null ? ' &middot; R' . (int) $o['price'] : ' &middot; price to confirm' ?></dd>
+              <dt>Area</dt><dd><?= h($o['area']) ?></dd>
+              <?php if (!empty($o['address'])): ?><dt>Address</dt><dd class="pre"><?= h($o['address']) ?></dd><?php endif; ?>
+              <?php if (!empty($o['notes'])): ?><dt>Buyer's note</dt><dd class="pre"><?= h($o['notes']) ?></dd><?php endif; ?>
+            </dl>
+            <div class="row-actions">
+              <form method="post" class="inline-form"><?= $hidden('order_status', $id) ?>
+                <label class="sr" for="st-<?= $id ?>">Status</label>
+                <select id="st-<?= $id ?>" name="status"><?php foreach (ORDER_STATUSES as $k => $label): ?><option value="<?= $k ?>"<?= $o['status'] === $k ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
+                <button class="btn btn-ghost btn-small" type="submit">Update</button></form>
+              <form method="post" class="inline-form grow"><?= $hidden('order_note', $id) ?>
+                <label class="sr" for="nt-<?= $id ?>">Private note</label>
+                <input id="nt-<?= $id ?>" name="note" maxlength="1000" placeholder="Private note, e.g. paid by EFT on 4 Dec" value="<?= h($o['admin_note'] ?? '') ?>">
+                <button class="btn btn-ghost btn-small" type="submit">Save note</button></form>
+            </div>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+    <?php endif; ?>
+<?php endif; ?>
+  </div>
+</main>
+<?php page_foot();
