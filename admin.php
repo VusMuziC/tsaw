@@ -57,6 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($do === 'order_status') {
                 order_set_status($db, $id, (string) ($_POST['status'] ?? ''));
                 $_SESSION['admin_flash'] = order_ref($id) . ': marked ' . (ORDER_STATUSES[$_POST['status'] ?? ''] ?? '');
+            } elseif ($do === 'ebook_send') {
+                $err = order_send_ebook($db, $id);
+                $_SESSION['admin_flash'] = $err ?? (order_ref($id) . ': download link emailed to the buyer.');
             } elseif ($do === 'order_note') {
                 order_set_note($db, $id, (string) ($_POST['note'] ?? ''));
                 $_SESSION['admin_flash'] = order_ref($id) . ': note saved.';
@@ -181,11 +184,15 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
               <dt>Phone</dt><dd><a href="tel:<?= h(preg_replace('/[^\d+]/', '', $o['phone'])) ?>"><?= h($o['phone']) ?></a> &middot; <a href="https://wa.me/<?= h(order_wa_number($o['phone'])) ?>" rel="noopener" target="_blank">WhatsApp</a></dd>
               <?php if (!empty($o['email'])): ?><dt>Email</dt><dd><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a></dd><?php endif; ?>
               <dt>Copies</dt><dd><?= h($opt['label']) ?><?= $o['price'] !== null ? ' &middot; R' . (int) $o['price'] : ' &middot; price to confirm' ?></dd>
-              <dt>Area</dt><dd><?= h($o['area']) ?></dd>
+              <?php if ($o['area'] !== ''): ?><dt>Area</dt><dd><?= h($o['area']) ?></dd><?php endif; ?>
+              <?php if (order_is_ebook((string) $o['copies'])): ?><dt>E-book link</dt><dd><?php if (!empty($o['download_hash'])): ?>sent &middot; <?= (int) $o['downloads'] ?> of <?= EBOOK_MAX_DOWNLOADS ?> downloads used &middot; works until <?= h($when($o['download_expires'])) ?><?php else: ?>not sent yet<?php endif; ?></dd><?php endif; ?>
               <?php if (!empty($o['address'])): ?><dt>Address</dt><dd class="pre"><?= h($o['address']) ?></dd><?php endif; ?>
               <?php if (!empty($o['notes'])): ?><dt>Buyer's note</dt><dd class="pre"><?= h($o['notes']) ?></dd><?php endif; ?>
             </dl>
             <div class="row-actions">
+              <?php if (order_is_ebook((string) $o['copies']) && !empty($o['email']) && $o['status'] !== 'cancelled'): ?>
+                <form method="post"><?= $hidden('ebook_send', $id) ?><button class="btn btn-primary btn-small" type="submit"><?= empty($o['download_hash']) ? 'Paid: send download link' : 'Send a new link' ?></button></form>
+              <?php endif; ?>
               <form method="post" class="inline-form"><?= $hidden('order_status', $id) ?>
                 <label class="sr" for="st-<?= $id ?>">Status</label>
                 <select id="st-<?= $id ?>" name="status"><?php foreach (ORDER_STATUSES as $k => $label): ?><option value="<?= $k ?>"<?= $o['status'] === $k ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>

@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-const TSAW_VERSION = '3';
+const TSAW_VERSION = '4';
 
 function tsaw_config(): array
 {
@@ -25,6 +25,10 @@ function tsaw_config(): array
             'whatsapp'          => '27640471895',
             'price_one'         => 160,
             'price_two'         => 300,
+            'price_ebook'       => 100,
+            // The e-book PDF: kept OUTSIDE the website, by default in a 'tsaw-private'
+            // folder next to httpdocs. Buyers get a personal download link (download.php).
+            'ebook_file'        => dirname(__DIR__, 2) . '/tsaw-private/tsaw-ebook.pdf',
             'db'                => [],
             'mail'              => [],
         ];

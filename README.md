@@ -10,6 +10,7 @@ the author, and a dashboard for reviews and orders. Plain PHP 8 + MySQL/MariaDB,
 | `index.php` | The one-page site: book, buy, reviews (list + form), author |
 | `moderate.php` | Approve / reject page opened from the author's email |
 | `admin.php` | The author's dashboard: reviews and orders (sign-in) |
+| `download.php` | E-book download from a buyer's personal link |
 | `privacy.php` | Privacy notice (POPIA) |
 | `includes/` | Settings loader, database, email, review logic, layout (blocked from the web) |
 | `sql/schema.sql` | The `reviews` table (blocked from the web) |
@@ -64,6 +65,17 @@ Without the settings file the page still shows the book; the review form says
    WhatsApp-the-buyer button; replying writes to the buyer) and the buyer gets a
    confirmation if they gave an email. Payment and delivery are arranged by the author.
 3. Ordering on WhatsApp stays available next to the form.
+
+## The e-book (R100)
+1. **The file is never in Git** (this repository is public). Upload the PDF once with
+   File Manager to a folder **next to `httpdocs`**, not inside it:
+   `tsaw-private/tsaw-ebook.pdf` (or set `'ebook_file'` in tsaw-config.php to another path).
+2. A buyer chooses *E-book (PDF)* on the order form (email required). The author is emailed
+   as for any order.
+3. Once paid, the author presses **Paid: send download link** on the order in the dashboard.
+   The buyer is emailed a personal link: 7 days, 5 downloads; only a hash of it is stored.
+   **Send a new link** replaces it. Opening the link shows a button; the file is sent only
+   when it is pressed, so email scanners don't use up downloads.
 
 ## The dashboard (`/admin.php`)
 - **Reviews:** waiting / on the site / hidden / all; Approve, Reject or Hide, Delete.

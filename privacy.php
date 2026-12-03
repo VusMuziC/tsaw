@@ -25,6 +25,7 @@ page_head('Privacy | ' . BOOK_TITLE, 'How reader reviews and personal informatio
       <li><strong>Why:</strong> only so the author can contact you, arrange payment and deliver your order. If you give an email address you also get a confirmation.</li>
       <li><strong>Who sees it:</strong> the author, by email and in his private dashboard. It is never shown on the site, sold or shared, except with a courier when one is needed to deliver your order.</li>
       <li><strong>For spam control:</strong> the same scrambled form of your internet address, used only to limit how many orders can be sent in a day.</li>
+      <li><strong>E-book:</strong> your email address is needed to send you a personal download link. Only a scrambled form of the link is stored, with how many times it has been used.</li>
     </ul>
 
     <h2>Cookies</h2>
