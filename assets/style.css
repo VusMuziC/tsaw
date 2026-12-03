@@ -81,7 +81,9 @@ h3 { font-size: 22px; margin: 0 0 10px; }
 .hint { font-family: var(--sans); font-size: 14px; color: var(--muted); font-weight: 400; }
 
 /* Buy */
-.buy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.buy-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+#buy h2 { max-width: 760px; }
+@media (max-width: 860px) { .buy-grid { grid-template-columns: 1fr; } }
 .buy-card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
 .buy-card p { margin: 0 0 14px; }
 .soon { font-family: var(--sans); font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -185,7 +187,9 @@ section[id], #write-review { scroll-margin-top: 76px; }
 /* ---- Order form ---- */
 .order-form { margin: 6px 0 4px; }
 .order-form .field { margin-bottom: 12px; }
-.copies { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.copies { border: 0; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.copies legend { grid-column: 1 / -1; }
+@media (max-width: 560px) { .copies { grid-template-columns: 1fr; } }
 .copies legend { font-family: var(--sans); font-weight: 600; margin-bottom: 6px; }
 .choice { display: flex; gap: 10px; align-items: center; font-family: var(--sans); font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-alt); cursor: pointer; }
 .choice input { accent-color: var(--accent); }

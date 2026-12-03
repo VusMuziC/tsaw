@@ -163,7 +163,7 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
 </section>
 
 <section id="buy" class="section section-alt">
-  <div class="wrap narrow">
+  <div class="wrap">
     <h2>Buy the book</h2>
     <div class="buy-grid">
       <div class="buy-card buy-main">
@@ -194,10 +194,14 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
               <div class="field"><label for="o-name">Your name</label><input id="o-name" name="name" maxlength="100" value="<?= $oo('name') ?>" required autocomplete="name"></div>
               <div class="field"><label for="o-phone">Phone <span class="hint">WhatsApp is fine</span></label><input id="o-phone" name="phone" type="tel" maxlength="30" value="<?= $oo('phone') ?>" required autocomplete="tel"></div>
             </div>
-            <div class="field"><label for="o-email">Email <span class="hint">needed for the e-book; otherwise optional</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
+            <div class="field-row">
+            <div class="field"><label for="o-email">Email <span class="hint">needed for the e-book</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
             <div class="field"><label for="o-area">Town or area <span class="hint">for printed copies</span></label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" autocomplete="address-level2"></div>
-            <div class="field"><label for="o-address">Delivery address <span class="hint">optional, or arrange it with the author</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
+            </div>
+            <div class="field-row">
+            <div class="field"><label for="o-address">Delivery address <span class="hint">optional</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
             <div class="field"><label for="o-notes">Note <span class="hint">optional</span></label><textarea id="o-notes" name="notes" rows="2" maxlength="1000"><?= $oo('notes') ?></textarea></div>
+            </div>
             <label class="check"><input type="checkbox" name="consent" value="yes"<?= !empty($orderOld['consent']) ? ' checked' : '' ?> required>
               <span>The author may contact me about this order. My details are used only for it. <a href="/privacy.php">Privacy</a></span></label>
             <button type="submit" class="btn btn-primary">Send my order</button>
