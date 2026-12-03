@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['order'])) {
                     order_confirm_buyer($id, $v['data']);
                     unset($_SESSION['csrf']);
                     $_SESSION['last_order'] = $id;
+                    $_SESSION['last_order_ebook'] = order_is_ebook($v['data']['copies']);
                     header('Location: /?ordered=1#buy');
                     exit;
                 }
@@ -112,6 +113,7 @@ $jsonLd = [
     'name' => BOOK_TITLE . ': ' . BOOK_SUBTITLE,
     'author' => ['@type' => 'Person', 'name' => BOOK_AUTHOR],
     'image' => $site . '/assets/cover.jpg', 'url' => $site . '/', 'inLanguage' => 'en-ZA',
+    'isbn' => '9781048369328', 'datePublished' => '2026-01-18',
 ];
 if ($cfg['amazon_url'] !== '') $jsonLd['sameAs'] = [$cfg['amazon_url']];
 
@@ -169,9 +171,10 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
         <div class="prices">
           <p><span class="price">R<?= (int) $cfg['price_one'] ?></span> 1 copy</p>
           <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies</p>
+          <p><span class="price">R<?= (int) $cfg['price_ebook'] ?></span> E-book (PDF)</p>
         </div>
         <?php if ($lastOrder): ?>
-          <div class="notice notice-ok" role="status">Thank you! Your order <strong><?= h(order_ref($lastOrder)) ?></strong> has been sent to <?= h(BOOK_AUTHOR) ?>, who will contact you to arrange payment and delivery.</div>
+          <div class="notice notice-ok" role="status">Thank you! Your order <strong><?= h(order_ref($lastOrder)) ?></strong> has been sent to <?= h(BOOK_AUTHOR) ?>, who will contact you to arrange payment<?= !empty($_SESSION['last_order_ebook']) ? '. Your e-book download link follows by email once it is paid.' : ' and delivery.' ?></div>
         <?php elseif ($db): ?>
           <?php if ($orderErrors): ?>
             <div class="notice notice-error" role="alert"><ul><?php foreach ($orderErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
@@ -184,21 +187,21 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
               <legend>How many copies?</legend>
               <?php foreach (order_options() as $k => $opt): ?>
                 <label class="choice"><input type="radio" name="copies" value="<?= h($k) ?>"<?= ($orderOld['copies'] ?? '1') === $k ? ' checked' : '' ?>>
-                  <span><?= h($opt['label']) ?><?= $opt['price'] !== null ? ' &middot; R' . (int) $opt['price'] : ' &middot; price confirmed by the author' ?></span></label>
+                  <span><?= h($opt['label']) ?><?= $opt['price'] !== null ? ' &middot; R' . (int) $opt['price'] : ' &middot; price confirmed by the author' ?><?= $k === 'ebook' ? '<small>Download link by email once paid. Needs your email address.</small>' : '' ?></span></label>
               <?php endforeach; ?>
             </fieldset>
             <div class="field-row">
               <div class="field"><label for="o-name">Your name</label><input id="o-name" name="name" maxlength="100" value="<?= $oo('name') ?>" required autocomplete="name"></div>
               <div class="field"><label for="o-phone">Phone <span class="hint">WhatsApp is fine</span></label><input id="o-phone" name="phone" type="tel" maxlength="30" value="<?= $oo('phone') ?>" required autocomplete="tel"></div>
             </div>
-            <div class="field"><label for="o-email">Email <span class="hint">optional, for a confirmation</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
-            <div class="field"><label for="o-area">Town or area</label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" required autocomplete="address-level2"></div>
+            <div class="field"><label for="o-email">Email <span class="hint">needed for the e-book; otherwise optional</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
+            <div class="field"><label for="o-area">Town or area <span class="hint">for printed copies</span></label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" autocomplete="address-level2"></div>
             <div class="field"><label for="o-address">Delivery address <span class="hint">optional, or arrange it with the author</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
             <div class="field"><label for="o-notes">Note <span class="hint">optional</span></label><textarea id="o-notes" name="notes" rows="2" maxlength="1000"><?= $oo('notes') ?></textarea></div>
             <label class="check"><input type="checkbox" name="consent" value="yes"<?= !empty($orderOld['consent']) ? ' checked' : '' ?> required>
               <span>The author may contact me about this order. My details are used only for it. <a href="/privacy.php">Privacy</a></span></label>
             <button type="submit" class="btn btn-primary">Send my order</button>
-            <p class="hint">No payment now: <?= h(BOOK_AUTHOR) ?> contacts you to arrange payment and delivery.</p>
+            <p class="hint">No payment now: <?= h(BOOK_AUTHOR) ?> contacts you to arrange payment and delivery. The e-book is sent as a personal download link once paid.</p>
           </form>
           <p class="or">or</p>
         <?php endif; ?>

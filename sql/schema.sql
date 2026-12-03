@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS orders (
   name        VARCHAR(100) NOT NULL,
   phone       VARCHAR(30)  NOT NULL,
   email       VARCHAR(190) DEFAULT NULL,
-  copies      VARCHAR(10)  NOT NULL,                -- '1', '2' or 'more'
+  copies      VARCHAR(10)  NOT NULL,                -- '1', '2', 'more' or 'ebook'
   price       INT          DEFAULT NULL,            -- rand, as shown when ordered; NULL = to confirm
   area        VARCHAR(120) NOT NULL,
   address     VARCHAR(500) DEFAULT NULL,
@@ -46,3 +46,9 @@ CREATE TABLE IF NOT EXISTS admin_attempts (
   created_at  DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_attempts_ip (ip_hash, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- E-book download links (added later; safe to run again on an existing database).
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS download_hash    CHAR(64) DEFAULT NULL,   -- sha256 of the emailed link's token
+  ADD COLUMN IF NOT EXISTS download_expires DATETIME DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS downloads        INT NOT NULL DEFAULT 0;

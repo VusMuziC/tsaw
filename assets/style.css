@@ -223,3 +223,4 @@ section[id], #write-review { scroll-margin-top: 76px; }
 .pre { white-space: pre-wrap; }
 .code { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; white-space: pre; }
 @media (max-width: 560px) { .order-dl { grid-template-columns: 1fr; } .order-dl dt { margin-top: 6px; } }
+.choice small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
