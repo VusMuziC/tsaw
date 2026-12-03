@@ -1,14 +1,15 @@
 # tsaw.co.za
 
 The home of *The System Always Wins: How South African Politics Train Its Leaders* by
-Francisco Chirindza: the book, where to buy it, reader reviews (approved by the author)
-and the author. Plain PHP 8 + MySQL/MariaDB, no build step, no JavaScript.
+Francisco Chirindza: the book, ordering it, reader reviews (approved by the author),
+the author, and a dashboard for reviews and orders. Plain PHP 8 + MySQL/MariaDB, no build step, no JavaScript.
 
 ## Files
 | Path | What |
 |---|---|
 | `index.php` | The one-page site: book, buy, reviews (list + form), author |
 | `moderate.php` | Approve / reject page opened from the author's email |
+| `admin.php` | The author's dashboard: reviews and orders (sign-in) |
 | `privacy.php` | Privacy notice (POPIA) |
 | `includes/` | Settings loader, database, email, review logic, layout (blocked from the web) |
 | `sql/schema.sql` | The `reviews` table (blocked from the web) |
@@ -18,7 +19,7 @@ and the author. Plain PHP 8 + MySQL/MariaDB, no build step, no JavaScript.
 1. **Domain:** add tsaw.co.za in Plesk and switch on Let's Encrypt (HTTPS).
 2. **Git:** Websites & Domains → tsaw.co.za → Git: this repository, deploy to `/httpdocs`.
 3. **Database:** Databases → Add database (e.g. `tsaw`) with its own user. In phpMyAdmin,
-   run `sql/schema.sql`.
+   run `sql/schema.sql` (reviews, orders, sign-in attempts; safe to run again after updates).
 4. **Settings file:** create `tsaw-config.php` **one level above `httpdocs`** (never in Git):
 
 ```php
@@ -32,6 +33,11 @@ and the author. Plain PHP 8 + MySQL/MariaDB, no build step, no JavaScript.
         'brevo_api_key' => '',                          // optional; without it the server's mail() is used
         'from_email'    => 'noreply@tsaw.co.za',
         'from_name'     => 'The System Always Wins',
+    ],
+    // Who may sign in to /admin.php. Open /admin.php before adding anyone: it turns a
+    // password into the hash to paste here (the password itself is never stored).
+    'admins' => [
+        ['name' => 'Francisco', 'email' => 'Mabicisco@yahoo.com', 'password_hash' => '$2y$10$…'],
     ],
 ];
 ```
@@ -50,6 +56,22 @@ Without the settings file the page still shows the book; the review form says
 3. The link opens a page showing the review; pressing the button there makes the change
    (so an email scanner following the link changes nothing).
 4. Only approved reviews show, newest first, with the average rating.
+
+## How orders work
+1. A buyer fills in the order form in **Buy the book**: copies (1, 2, or more — the author
+   confirms that price), name, phone, town or area, and optionally email, address and a note.
+2. It is saved with a reference (TSAW-0001 …), the author is emailed at once (with a
+   WhatsApp-the-buyer button; replying writes to the buyer) and the buyer gets a
+   confirmation if they gave an email. Payment and delivery are arranged by the author.
+3. Ordering on WhatsApp stays available next to the form.
+
+## The dashboard (`/admin.php`)
+- **Reviews:** waiting / on the site / hidden / all; Approve, Reject or Hide, Delete.
+- **Orders:** new / contacted / paid / sent / cancelled; change the status and keep a
+  private note on each order.
+- Sign-in by email and password from `'admins'`. Ten wrong passwords from one connection
+  in 15 minutes pause sign-in; a session ends after 8 hours unused. Not indexed by search
+  engines.
 
 ## Coming next
 Buying direct from the site: e-book (download link by email) and hardcopy (delivery

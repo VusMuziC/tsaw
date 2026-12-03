@@ -7,6 +7,7 @@ declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 require __DIR__ . '/includes/mail.php';
 require __DIR__ . '/includes/reviews.php';
+require __DIR__ . '/includes/orders.php';
 require __DIR__ . '/includes/layout.php';
 tsaw_headers();
 tsaw_session();
@@ -50,6 +51,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['review'])) {
         }
     }
 }
+
+// ---- Order placed (Post/Redirect/Get) ----
+$orderErrors = [];
+$orderOld = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['order'])) {
+    if (!empty($_POST['website'])) { header('Location: /?ordered=1#buy'); exit; }   // honeypot
+    if (!csrf_ok($_POST['csrf'] ?? null)) {
+        $orderErrors[] = 'Your session expired. Please send your order again.';
+    } elseif (!$db) {
+        $orderErrors[] = 'Ordering on the site is not open yet. Please use WhatsApp below.';
+    } else {
+        $v = order_validate($_POST);
+        $orderOld = $v['data'];
+        if (isset($v['errors'])) {
+            $orderErrors = $v['errors'];
+        } else {
+            $ipHash = review_ip_hash();
+            try {
+                if (order_too_many($db, $ipHash)) {
+                    $orderErrors[] = 'We already have several orders from you today. Please WhatsApp the author instead.';
+                } else {
+                    $id = order_save($db, $v['data'], $ipHash);
+                    order_notify_author($id, $v['data']);
+                    order_confirm_buyer($id, $v['data']);
+                    unset($_SESSION['csrf']);
+                    $_SESSION['last_order'] = $id;
+                    header('Location: /?ordered=1#buy');
+                    exit;
+                }
+            } catch (\Throwable $e) {
+                error_log('tsaw order save: ' . $e->getMessage());
+                $orderErrors[] = 'We could not save your order just now. Please try again, or use WhatsApp below.';
+            }
+        }
+    }
+}
+$lastOrder = isset($_GET['ordered']) ? (int) ($_SESSION['last_order'] ?? 0) : 0;
+$oo = fn(string $k) => h($orderOld[$k] ?? '');
 
 $stats = null;
 $reviews = [];
@@ -131,6 +170,38 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
           <p><span class="price">R<?= (int) $cfg['price_one'] ?></span> 1 copy</p>
           <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies</p>
         </div>
+        <?php if ($lastOrder): ?>
+          <div class="notice notice-ok" role="status">Thank you! Your order <strong><?= h(order_ref($lastOrder)) ?></strong> has been sent to <?= h(BOOK_AUTHOR) ?>, who will contact you to arrange payment and delivery.</div>
+        <?php elseif ($db): ?>
+          <?php if ($orderErrors): ?>
+            <div class="notice notice-error" role="alert"><ul><?php foreach ($orderErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
+          <?php endif; ?>
+          <form method="post" action="/#buy" class="order-form" novalidate>
+            <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+            <input type="hidden" name="order" value="1">
+            <div class="hp" aria-hidden="true"><label for="o-website">Leave this empty</label><input id="o-website" name="website" tabindex="-1" autocomplete="off"></div>
+            <fieldset class="copies">
+              <legend>How many copies?</legend>
+              <?php foreach (order_options() as $k => $opt): ?>
+                <label class="choice"><input type="radio" name="copies" value="<?= h($k) ?>"<?= ($orderOld['copies'] ?? '1') === $k ? ' checked' : '' ?>>
+                  <span><?= h($opt['label']) ?><?= $opt['price'] !== null ? ' &middot; R' . (int) $opt['price'] : ' &middot; price confirmed by the author' ?></span></label>
+              <?php endforeach; ?>
+            </fieldset>
+            <div class="field-row">
+              <div class="field"><label for="o-name">Your name</label><input id="o-name" name="name" maxlength="100" value="<?= $oo('name') ?>" required autocomplete="name"></div>
+              <div class="field"><label for="o-phone">Phone <span class="hint">WhatsApp is fine</span></label><input id="o-phone" name="phone" type="tel" maxlength="30" value="<?= $oo('phone') ?>" required autocomplete="tel"></div>
+            </div>
+            <div class="field"><label for="o-email">Email <span class="hint">optional, for a confirmation</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
+            <div class="field"><label for="o-area">Town or area</label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" required autocomplete="address-level2"></div>
+            <div class="field"><label for="o-address">Delivery address <span class="hint">optional, or arrange it with the author</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
+            <div class="field"><label for="o-notes">Note <span class="hint">optional</span></label><textarea id="o-notes" name="notes" rows="2" maxlength="1000"><?= $oo('notes') ?></textarea></div>
+            <label class="check"><input type="checkbox" name="consent" value="yes"<?= !empty($orderOld['consent']) ? ' checked' : '' ?> required>
+              <span>The author may contact me about this order. My details are used only for it. <a href="/privacy.php">Privacy</a></span></label>
+            <button type="submit" class="btn btn-primary">Send my order</button>
+            <p class="hint">No payment now: <?= h(BOOK_AUTHOR) ?> contacts you to arrange payment and delivery.</p>
+          </form>
+          <p class="or">or</p>
+        <?php endif; ?>
         <?php if ($cfg['whatsapp'] !== ''): ?>
           <a class="btn btn-whatsapp" href="https://wa.me/<?= h($cfg['whatsapp']) ?>?text=<?= rawurlencode('Hi Francisco, I would like to order The System Always Wins. Number of copies: ___. My name: ___. Delivery area: ___.') ?>" rel="noopener" target="_blank">Order on WhatsApp</a>
           <p class="hint">WhatsApp <?= h(preg_replace('/^27(\d{2})(\d{3})(\d{4})$/', '0$1 $2 $3', $cfg['whatsapp'])) ?>. Delivery and payment are arranged with you there.</p>

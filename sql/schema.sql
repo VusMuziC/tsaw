@@ -1,4 +1,4 @@
--- tsaw.co.za — reader reviews.
+-- tsaw.co.za — reader reviews, orders and dashboard sign-ins.
 -- Run once in phpMyAdmin on the site's database (SQL tab). Safe to re-run.
 -- This folder is blocked from the web by .htaccess.
 
@@ -16,4 +16,33 @@ CREATE TABLE IF NOT EXISTS reviews (
   moderated_at  DATETIME     DEFAULT NULL,
   INDEX idx_reviews_status (status, moderated_at),
   INDEX idx_reviews_ip (ip_hash, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Orders placed on the site (the author is emailed each one; the dashboard lists them).
+CREATE TABLE IF NOT EXISTS orders (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(100) NOT NULL,
+  phone       VARCHAR(30)  NOT NULL,
+  email       VARCHAR(190) DEFAULT NULL,
+  copies      VARCHAR(10)  NOT NULL,                -- '1', '2' or 'more'
+  price       INT          DEFAULT NULL,            -- rand, as shown when ordered; NULL = to confirm
+  area        VARCHAR(120) NOT NULL,
+  address     VARCHAR(500) DEFAULT NULL,
+  notes       VARCHAR(1000) DEFAULT NULL,
+  status      ENUM('new','contacted','paid','sent','cancelled') NOT NULL DEFAULT 'new',
+  admin_note  VARCHAR(1000) DEFAULT NULL,           -- only seen in the dashboard
+  ip_hash     CHAR(64)     NOT NULL,                -- salted hash of the IP, only for the daily limit
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME     DEFAULT NULL,
+  INDEX idx_orders_status (status, id),
+  INDEX idx_orders_ip (ip_hash, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Dashboard sign-in attempts, to slow down password guessing.
+CREATE TABLE IF NOT EXISTS admin_attempts (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  ip_hash     CHAR(64)  NOT NULL,
+  ok          TINYINT(1) NOT NULL DEFAULT 0,
+  created_at  DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_attempts_ip (ip_hash, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

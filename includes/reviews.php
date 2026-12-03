@@ -105,7 +105,7 @@ function review_notify_author(int $id, array $d): bool
         . '<blockquote style="margin:16px 0;padding:12px 16px;background:#f6f1e7;border-left:4px solid #c97b2a;white-space:pre-wrap">' . h($d['body']) . '</blockquote>'
         . '<p><a href="' . h($approve) . '" style="background:#2f6b3a;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;margin-right:8px">Approve and show it</a>'
         . '<a href="' . h($reject) . '" style="background:#8a2c22;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">Reject</a></p>'
-        . '<p style="color:#777;font-size:13px">Each link opens a page where you confirm. Reply to this email to write to the reader.</p></div>';
+        . '<p style="color:#777;font-size:13px">Each link opens a page where you confirm. Reply to this email to write to the reader. All reviews: <a href="' . h(rtrim(tsaw_config()['site_url'], '/') . '/admin.php') . '">the dashboard</a>.</p></div>';
     $text = "New reader review\n\n";
     foreach ($rows as $k => $v) $text .= "{$k}: {$v}\n";
     $text .= "\n{$d['body']}\n\nApprove: {$approve}\nReject: {$reject}\n";
@@ -161,4 +161,28 @@ function stars_html(int $n, string $label = ''): string
     return '<span class="stars" role="img" aria-label="' . h($label) . '">'
         . str_repeat('<span class="star on" aria-hidden="true">★</span>', $n)
         . str_repeat('<span class="star" aria-hidden="true">★</span>', 5 - $n) . '</span>';
+}
+
+// Dashboard: reviews by status ('pending', 'approved', 'rejected' or 'all'), newest first.
+function reviews_list(mysqli $db, string $status, int $limit = 200): array
+{
+    if ($status === 'all') {
+        $st = $db->prepare('SELECT * FROM reviews ORDER BY id DESC LIMIT ?');
+        $st->bind_param('i', $limit);
+    } else {
+        $st = $db->prepare('SELECT * FROM reviews WHERE status = ? ORDER BY id DESC LIMIT ?');
+        $st->bind_param('si', $status, $limit);
+    }
+    $st->execute();
+    $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+    $st->close();
+    return $rows;
+}
+
+function review_delete(mysqli $db, int $id): void
+{
+    $st = $db->prepare('DELETE FROM reviews WHERE id = ?');
+    $st->bind_param('i', $id);
+    $st->execute();
+    $st->close();
 }
