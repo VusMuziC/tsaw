@@ -78,6 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['order'])) {
                     unset($_SESSION['csrf']);
                     $_SESSION['last_order'] = $id;
                     $_SESSION['last_order_ebook'] = order_is_ebook($v['data']['copies']);
+                    $_SESSION['last_order_email'] = (string) $v['data']['email'];
+                    $_SESSION['last_order_more'] = $v['data']['copies'] === 'more';
                     header('Location: /?ordered=1#buy');
                     exit;
                 }
@@ -174,9 +176,20 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
           <p><span class="price">R<?= (int) $cfg['price_ebook'] ?></span> E-book (PDF)</p>
         </div>
         <p class="hint">Paperback prices include standard delivery anywhere in South Africa by The Courier Guy. The e-book has no delivery charge.</p>
-        <?php if ($lastOrder): ?>
-          <div class="notice notice-ok" role="status">Thank you! Your order <strong><?= h(order_ref($lastOrder)) ?></strong> has been sent to <?= h(BOOK_AUTHOR) ?>, who will contact you to arrange payment<?= !empty($_SESSION['last_order_ebook']) ? '. Your e-book download link follows by email once it is paid.' : ' and delivery.' ?></div>
-        <?php elseif ($db): ?>
+        <?php if ($lastOrder):
+          $lastEbook = !empty($_SESSION['last_order_ebook']); $lastEmail = (string) ($_SESSION['last_order_email'] ?? ''); ?>
+          <!-- Order placed: a pop-up (no script needed: method="dialog" closes it). -->
+          <dialog open class="popup" aria-labelledby="popup-title">
+            <div class="popup-card" role="document">
+              <h3 id="popup-title">Thank you for your order</h3>
+              <p>Your order number is <strong><?= h(order_ref($lastOrder)) ?></strong>.</p>
+              <?php if ($lastEmail !== ''): ?><p><?= !empty($_SESSION['last_order_more']) ? 'A confirmation has been emailed to' : 'Your invoice has been emailed to' ?> <strong><?= h($lastEmail) ?></strong>. If it is not in your inbox, check your spam folder.</p><?php endif; ?>
+              <p><?= h(BOOK_AUTHOR) ?> will contact you to arrange payment<?= $lastEbook ? '. Once it is paid, your e-book download link arrives by email.' : '. Once it is paid, your book is sent by The Courier Guy.' ?></p>
+              <form method="dialog"><button class="btn btn-primary" type="submit" autofocus>OK</button></form>
+            </div>
+          </dialog>
+        <?php endif; ?>
+        <?php if ($db): ?>
           <?php if ($orderErrors): ?>
             <div class="notice notice-error" role="alert"><ul><?php foreach ($orderErrors as $e): ?><li><?= h($e) ?></li><?php endforeach; ?></ul></div>
           <?php endif; ?>
@@ -197,10 +210,10 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
             </div>
             <div class="field-row">
             <div class="field"><label for="o-email">Email <span class="hint">needed for the e-book</span></label><input id="o-email" name="email" type="email" maxlength="190" value="<?= $oo('email') ?>" autocomplete="email"></div>
-            <div class="field"><label for="o-area">Town or area <span class="hint">for printed copies</span></label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" autocomplete="address-level2"></div>
+            <div class="field delivery-only"><label for="o-area">Town or area <span class="hint">for printed copies</span></label><input id="o-area" name="area" maxlength="120" value="<?= $oo('area') ?>" autocomplete="address-level2"></div>
             </div>
             <div class="field-row">
-            <div class="field"><label for="o-address">Delivery address <span class="hint">optional</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
+            <div class="field delivery-only"><label for="o-address">Delivery address <span class="hint">optional</span></label><textarea id="o-address" name="address" rows="2" maxlength="500" autocomplete="street-address"><?= $oo('address') ?></textarea></div>
             <div class="field"><label for="o-notes">Note <span class="hint">optional</span></label><textarea id="o-notes" name="notes" rows="2" maxlength="1000"><?= $oo('notes') ?></textarea></div>
             </div>
             <label class="check"><input type="checkbox" name="consent" value="yes"<?= !empty($orderOld['consent']) ? ' checked' : '' ?> required>
