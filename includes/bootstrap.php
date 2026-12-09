@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-const TSAW_VERSION = '7';
+const TSAW_VERSION = '8';
 
 function tsaw_config(): array
 {
