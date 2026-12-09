@@ -2,8 +2,9 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 require __DIR__ . '/includes/layout.php';
+require __DIR__ . '/includes/invoice.php';
 tsaw_headers();
-$contact = tsaw_config()['author_email'];
+$contact = tsaw_contact_email();
 page_head('Privacy | ' . BOOK_TITLE, 'How reader reviews and personal information are handled on tsaw.co.za.');
 ?>
 <main id="main" class="section">
