@@ -32,7 +32,7 @@ page_head('Privacy | ' . BOOK_TITLE, 'How reader reviews and personal informatio
     <p>The site uses one session cookie to protect the review and order forms from misuse. It is deleted when you close your browser. There is no advertising or tracking.</p>
 
     <h2>Who processes it</h2>
-    <p>The site and its database are kept by its web hosting provider. Review and order notifications are sent by email through an email delivery service.</p>
+    <p>The site and its database are kept by its web hosting provider. Review and order notifications are sent by email through an email delivery service. When you pay online, your payment is handled by PayFast; when a printed copy is sent, your name, phone number and delivery address go to The Courier Guy so it can be delivered. See also the <a href="/terms.php">Terms, delivery and refunds</a>.</p>
 
     <h2>How long it is kept, and your rights</h2>
     <p>Reviews are kept while the site is live; order details are kept for as long as they are needed for the order and the author's records. You may ask to see, correct or remove your review, your order details and the information linked to them at any time<?php if ($contact !== ''): ?> by emailing <a href="mailto:<?= h($contact) ?>"><?= h($contact) ?></a><?php endif; ?>. You may also complain to the Information Regulator of South Africa.</p>

@@ -228,3 +228,15 @@ section[id], #write-review { scroll-margin-top: 76px; }
 .code { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 13px; white-space: pre; }
 @media (max-width: 560px) { .order-dl { grid-template-columns: 1fr; } .order-dl dt { margin-top: 6px; } }
 .choice small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+/* Terms page */
+.terms .toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 8px; padding: 12px 16px; border-radius: 10px; background: rgba(127, 127, 127, 0.14); font-size: 15px; }
+.terms h2, .terms h3 { scroll-margin-top: 80px; }
+.terms h3 { font-size: 18px; margin-top: 20px; }
+.price-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; }
+.price-table th, .price-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(127, 127, 127, 0.3); vertical-align: top; }
+.price-table th:last-child, .price-table td:last-child { text-align: right; white-space: nowrap; }
+.supplier { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 16px; margin: 12px 0 16px; }
+.supplier dt { font-weight: 700; }
+.supplier dd { margin: 0; }
+@media (max-width: 560px) { .supplier { grid-template-columns: 1fr; } .supplier dd { margin-bottom: 8px; } }
