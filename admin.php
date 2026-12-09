@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /admin.php'); exit;
     } elseif ($admin && $db) {
         $id = (int) ($_POST['id'] ?? 0);
-        $view = ($_POST['view'] ?? '') === 'orders' ? 'orders' : 'reviews';
+        $view = in_array($_POST['view'] ?? '', ['orders', 'email'], true) ? $_POST['view'] : 'reviews';
         $filter = preg_replace('/[^a-z]/', '', (string) ($_POST['filter'] ?? ''));
         try {
             if ($do === 'review_status' && in_array($_POST['status'] ?? '', ['approved', 'rejected', 'pending'], true)) {
@@ -84,6 +84,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $err = ($o && !empty($o['email'])) ? invoice_send($o, 'invoice') : null;
                     $_SESSION['admin_flash'] = order_ref($id) . ': price set to R' . $price . (($o && !empty($o['email'])) ? ($err === null ? '; invoice emailed to the buyer.' : '. ' . $err) : '.');
                 }
+            } elseif ($do === 'mail_test') {
+                $to = trim((string) ($_POST['to'] ?? ''));
+                if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                    $_SESSION['admin_flash'] = 'Enter a valid email address for the test.';
+                } else {
+                    $ok = tsaw_mail($to, 'Test email from tsaw.co.za', '<p>This is a test email from the ' . h(BOOK_TITLE) . ' website. If you can read it, emails to buyers work.</p>',
+                        "This is a test email from the website. If you can read it, emails to buyers work.\n", tsaw_contact_email());
+                    $_SESSION['mail_test'] = ['to' => $to] + tsaw_mail_last();
+                    if ($ok) $_SESSION['admin_flash'] = 'Test email sent. Check the inbox (and spam) of ' . $to . '.';
+                }
             } elseif ($do === 'ebook_send') {
                 $err = order_send_ebook($db, $id);
                 $_SESSION['admin_flash'] = $err ?? (order_ref($id) . ': download link emailed to the buyer.');
@@ -99,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$view = ($_GET['view'] ?? '') === 'orders' ? 'orders' : 'reviews';
+$view = in_array($_GET['view'] ?? '', ['orders', 'email'], true) ? $_GET['view'] : 'reviews';
 $reviewFilters = ['pending' => 'Waiting', 'approved' => 'On the site', 'rejected' => 'Hidden', 'all' => 'All'];
 $orderFilters = ['new' => 'New', 'contacted' => 'Contacted', 'paid' => 'Paid', 'sent' => 'Sent', 'cancelled' => 'Cancelled', 'all' => 'All'];
 $filters = $view === 'orders' ? $orderFilters : $reviewFilters;
@@ -112,7 +122,7 @@ if ($admin && $db) {
     try {
         $counts['pending'] = (int) $db->query("SELECT COUNT(*) FROM reviews WHERE status = 'pending'")->fetch_row()[0];
         $counts['new'] = (int) $db->query("SELECT COUNT(*) FROM orders WHERE status = 'new'")->fetch_row()[0];
-        $items = $view === 'orders' ? orders_list($db, $filter) : reviews_list($db, $filter);
+        $items = $view === 'orders' ? orders_list($db, $filter) : ($view === 'reviews' ? reviews_list($db, $filter) : []);
     } catch (\Throwable $e) {
         error_log('tsaw admin load: ' . $e->getMessage());
         $dbProblem = true;
@@ -172,7 +182,30 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
     <nav class="tabs" aria-label="Dashboard sections">
       <a href="/admin.php?view=reviews"<?= $view === 'reviews' ? ' aria-current="page"' : '' ?>>Reviews<?php if ($counts['pending']): ?> <span class="badge"><?= $counts['pending'] ?> waiting</span><?php endif; ?></a>
       <a href="/admin.php?view=orders"<?= $view === 'orders' ? ' aria-current="page"' : '' ?>>Orders<?php if ($counts['new']): ?> <span class="badge"><?= $counts['new'] ?> new</span><?php endif; ?></a>
+      <a href="/admin.php?view=email"<?= $view === 'email' ? ' aria-current="page"' : '' ?>>Email check</a>
     </nav>
+    <?php if ($view === 'email'):
+      $mc = tsaw_config()['mail']; $key = (string) ($mc['brevo_api_key'] ?? ''); $cf = tsaw_config();
+      $test = $_SESSION['mail_test'] ?? null; unset($_SESSION['mail_test']);
+      $row = fn($label, $value, $ok) => '<dt>' . h($label) . '</dt><dd>' . ($ok ? '&#x2705; ' : '&#x274C; ') . h($value) . '</dd>'; ?>
+      <h2>Email check</h2>
+      <p class="muted">What the site uses to send email, read from tsaw-config.php. Keys are never shown in full.</p>
+      <dl class="order-dl">
+        <?= $row('Brevo key', $key === '' ? 'not set: emails go through the server instead (often spam)' : (str_starts_with($key, 'xkeysib-') ? 'set, ends in …' . substr($key, -4) : 'set, but it does not look like a Brevo API key (they start with xkeysib-)'), $key !== '' && str_starts_with($key, 'xkeysib-')) ?>
+        <?= $row('Sent from', (string) ($mc['from_email'] ?? 'noreply@tsaw.co.za'), filter_var($mc['from_email'] ?? '', FILTER_VALIDATE_EMAIL) !== false) ?>
+        <?= $row('Buyers reply to', tsaw_contact_email() ?: 'not set (contact_email)', tsaw_contact_email() !== '') ?>
+        <?= $row('Order alerts go to', (string) ($cf['author_email'] ?: 'not set (author_email)'), (string) $cf['author_email'] !== '') ?>
+        <?= $row('Server can reach Brevo', function_exists('curl_init') ? 'yes (curl)' : 'no: the PHP curl extension is off', function_exists('curl_init')) ?>
+        <?= $row('Invoice links', invoice_secret() !== '' ? 'signed' : 'off: set moderation_secret', invoice_secret() !== '') ?>
+      </dl>
+      <?php if ($test): ?>
+        <div class="notice <?= $test['ok'] ? 'notice-ok' : 'notice-error' ?>" role="status"><strong>Test to <?= h($test['to']) ?></strong> via <?= h($test['via']) ?>: <?= h($test['detail']) ?></div>
+      <?php endif; ?>
+      <form method="post" class="inline-form"><?= $hidden('mail_test') ?>
+        <label for="mt-to">Send a test email to</label>
+        <input id="mt-to" name="to" type="email" required value="<?= h((string) $cf['author_email']) ?>">
+        <button class="btn btn-primary btn-small" type="submit">Send test</button></form>
+    <?php else: ?>
     <p class="filters">
       <?php foreach ($filters as $k => $label): ?>
         <a href="/admin.php?view=<?= $view ?>&amp;filter=<?= $k ?>"<?= $filter === $k ? ' aria-current="true"' : '' ?>><?= h($label) ?></a>
@@ -243,6 +276,7 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
           </li>
         <?php endforeach; ?>
       </ol>
+    <?php endif; ?>
     <?php endif; ?>
 <?php endif; ?>
   </div>
