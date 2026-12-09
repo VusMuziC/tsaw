@@ -8,7 +8,7 @@
  */
 declare(strict_types=1);
 
-const TSAW_VERSION = '6';
+const TSAW_VERSION = '7';
 
 function tsaw_config(): array
 {
@@ -18,7 +18,10 @@ function tsaw_config(): array
         $cfg = is_file($file) ? (array) require $file : [];
         $cfg += [
             'site_url'          => 'https://tsaw.co.za',
-            'author_email'      => '',
+            'author_email'      => '',   // the author's own inbox: new-order and review alerts only, never shown
+            'contact_email'     => '',   // public: shown on the site and invoices, buyers' replies go here (e.g. info@tsaw.co.za)
+            'payment_details'   => '',   // how to pay, printed on invoices (e.g. bank, account, branch code); kept off GitHub
+            'invoice_secret'    => '',   // signs invoice links; falls back to moderation_secret
             'moderation_secret' => '',
             'amazon_url'        => '',
             // From the book's own advert; tsaw-config.php can change them.

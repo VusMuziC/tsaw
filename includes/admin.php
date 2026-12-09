@@ -3,7 +3,7 @@
  * Dashboard sign-in. The people who may sign in are listed in tsaw-config.php:
  *
  *   'admins' => [
- *       ['name' => 'Francisco', 'email' => 'mabicisco@yahoo.com', 'password_hash' => '$2y$10$…'],
+ *       ['name' => 'Francisco', 'email' => 'the.author@gmail.com', 'password_hash' => '$2y$10$…'],
  *   ],
  *
  * Passwords are stored only as a hash (admin.php shows a form that makes one while no admin

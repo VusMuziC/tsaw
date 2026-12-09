@@ -2,9 +2,10 @@
 declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 require __DIR__ . '/includes/layout.php';
+require __DIR__ . '/includes/invoice.php';
 tsaw_headers();
 $cfg = tsaw_config();
-$contact = $cfg['author_email'];
+$contact = tsaw_contact_email();
 $phone = preg_replace('/^27(\d{2})(\d{3})(\d{4})$/', '0$1 $2 $3', (string) $cfg['whatsapp']);
 // Prices come from the same settings as the order form, so the two always agree.
 $paperback = (int) $cfg['price_one'];

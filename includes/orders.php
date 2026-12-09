@@ -7,6 +7,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/invoice.php';
+
 const ORDER_STATUSES = [
     'new'       => 'New',
     'contacted' => 'Contacted',
@@ -140,20 +142,14 @@ function order_notify_author(int $id, array $d): bool
     return tsaw_mail($to, $subject, $html, $text, $d['email']);
 }
 
-// A short confirmation to the buyer, when they gave an email address.
+// The buyer's first email: their invoice (or, when the author still has to confirm the
+// price, a short confirmation). Only when they gave an email address.
 function order_confirm_buyer(int $id, array $d): bool
 {
     if ($d['email'] === '') return false;
-    $opt = order_options()[$d['copies']];
-    $what = $opt['label'] . ($opt['price'] !== null ? ' (R' . $opt['price'] . ')' : '');
-    $html = '<div style="font-family:Georgia,serif;max-width:560px;color:#222;line-height:1.5">'
-        . '<h2 style="margin:0 0 12px">Thank you for your order</h2>'
-        . '<p>We received your order <strong>' . h(order_ref($id)) . '</strong> for <em>' . h(BOOK_TITLE) . '</em>: ' . h($what) . '.</p>'
-        . '<p>' . h(BOOK_AUTHOR) . ' will contact you on ' . h($d['phone']) . ' to arrange payment' . (order_is_ebook($d['copies']) ? '. Once it is confirmed, your download link arrives by email.' : ' and delivery.') . '</p>'
-        . '<p style="color:#777;font-size:13px">You can reply to this email with any question.</p></div>';
-    $text = "Thank you for your order\n\nWe received your order " . order_ref($id) . ' for ' . BOOK_TITLE . ": {$what}.\n"
-        . BOOK_AUTHOR . " will contact you on {$d['phone']} to arrange payment" . (order_is_ebook($d['copies']) ? '. Once it is confirmed, your download link arrives by email.' : ' and delivery.') . "\n";
-    return tsaw_mail($d['email'], 'Your order ' . order_ref($id) . ': ' . BOOK_TITLE, $html, $text, tsaw_config()['author_email']);
+    $db = db();
+    $o = $db ? order_get($db, $id) : null;
+    return $o ? invoice_send($o, 'invoice') === null : false;
 }
 
 function orders_list(mysqli $db, string $status, int $limit = 200): array
@@ -230,10 +226,12 @@ function order_send_ebook(mysqli $db, int $id): ?string
         . '<h2 style="margin:0 0 12px">Your e-book is ready</h2>'
         . '<p>Thank you for buying <em>' . h(BOOK_TITLE) . '</em> (order ' . h(order_ref($id)) . ').</p>'
         . '<p><a href="' . h($link) . '" style="background:#e2b04a;color:#0b1424;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:bold">Download the e-book (PDF)</a></p>'
-        . '<p style="color:#555;font-size:14px">This link is for you: it works for ' . EBOOK_LINK_DAYS . ' days and up to ' . EBOOK_MAX_DOWNLOADS . ' downloads. Please do not share it or the book file. If it stops working, reply to this email.</p></div>';
+        . '<p style="color:#555;font-size:14px">This link is for you: it works for ' . EBOOK_LINK_DAYS . ' days and up to ' . EBOOK_MAX_DOWNLOADS . ' downloads. Please do not share it or the book file. If it stops working, reply to this email.</p>'
+        . '<div style="margin:18px 0;padding:18px;border:1px solid #ddd;border-radius:8px">' . invoice_html(['status' => 'paid'] + $o) . '</div></div>';
     $text = "Your e-book is ready\n\nThank you for buying " . BOOK_TITLE . ' (order ' . order_ref($id) . ").\n\nDownload it here: {$link}\n\n"
         . 'The link works for ' . EBOOK_LINK_DAYS . ' days and up to ' . EBOOK_MAX_DOWNLOADS . " downloads. Please do not share it or the book file.\n";
-    if (!tsaw_mail((string) $o['email'], 'Your e-book: ' . BOOK_TITLE, $html, $text, tsaw_config()['author_email'])) {
+    $text .= "\n" . invoice_text(['status' => 'paid'] + $o);
+    if (!tsaw_mail((string) $o['email'], 'Your e-book: ' . BOOK_TITLE, $html, $text, tsaw_contact_email())) {
         return 'The link was made but the email did not go out. Try again in a minute.';
     }
     return null;

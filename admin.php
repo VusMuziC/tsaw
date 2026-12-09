@@ -55,8 +55,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 review_delete($db, $id);
                 $_SESSION['admin_flash'] = 'Review deleted.';
             } elseif ($do === 'order_status') {
-                order_set_status($db, $id, (string) ($_POST['status'] ?? ''));
-                $_SESSION['admin_flash'] = order_ref($id) . ': marked ' . (ORDER_STATUSES[$_POST['status'] ?? ''] ?? '');
+                // Marking Paid emails the buyer a receipt; marking a printed copy Sent emails
+                // "on its way" (with the tracking number if given). Only when it changes.
+                $before = order_get($db, $id);
+                $new = (string) ($_POST['status'] ?? '');
+                order_set_status($db, $id, $new);
+                $msg = order_ref($id) . ': marked ' . (ORDER_STATUSES[$new] ?? '');
+                if ($before && $before['status'] !== $new && !empty($before['email']) && in_array($new, ['paid', 'sent'], true)
+                    && !($new === 'sent' && order_is_ebook((string) $before['copies']))) {
+                    $err = invoice_send(order_get($db, $id) ?? $before, $new, (string) ($_POST['tracking'] ?? ''));
+                    $msg .= $err === null ? ($new === 'paid' ? '. Receipt emailed to the buyer.' : '. The buyer was emailed that it is on its way.') : '. ' . $err;
+                }
+                $_SESSION['admin_flash'] = $msg;
+            } elseif ($do === 'invoice_send') {
+                $o = order_get($db, $id);
+                $err = $o ? invoice_send($o, invoice_is_paid($o) ? 'paid' : 'invoice') : 'Order not found.';
+                $_SESSION['admin_flash'] = $err ?? (order_ref($id) . ': invoice emailed to the buyer.');
+            } elseif ($do === 'order_price') {
+                $price = (int) preg_replace('/\D/', '', (string) ($_POST['price'] ?? ''));
+                if ($price <= 0 || $price > 100000) {
+                    $_SESSION['admin_flash'] = 'Enter the price in rand, e.g. 840.';
+                } else {
+                    $st = $db->prepare('UPDATE orders SET price = ?, updated_at = NOW() WHERE id = ?');
+                    $st->bind_param('ii', $price, $id);
+                    $st->execute();
+                    $st->close();
+                    $o = order_get($db, $id);
+                    $err = ($o && !empty($o['email'])) ? invoice_send($o, 'invoice') : null;
+                    $_SESSION['admin_flash'] = order_ref($id) . ': price set to R' . $price . (($o && !empty($o['email'])) ? ($err === null ? '; invoice emailed to the buyer.' : '. ' . $err) : '.');
+                }
             } elseif ($do === 'ebook_send') {
                 $err = order_send_ebook($db, $id);
                 $_SESSION['admin_flash'] = $err ?? (order_ref($id) . ': download link emailed to the buyer.');
@@ -183,6 +210,7 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
               <dt>Name</dt><dd><?= h($o['name']) ?></dd>
               <dt>Phone</dt><dd><a href="tel:<?= h(preg_replace('/[^\d+]/', '', $o['phone'])) ?>"><?= h($o['phone']) ?></a> &middot; <a href="https://wa.me/<?= h(order_wa_number($o['phone'])) ?>" rel="noopener" target="_blank">WhatsApp</a></dd>
               <?php if (!empty($o['email'])): ?><dt>Email</dt><dd><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a></dd><?php endif; ?>
+              <dt>Invoice</dt><dd><?= h(order_ref($id)) ?> &middot; <?= invoice_is_paid($o) ? 'paid' : ($o['price'] === null ? 'price to confirm' : 'amount due') ?></dd>
               <dt>Copies</dt><dd><?= h($opt['label']) ?><?= $o['price'] !== null ? ' &middot; R' . (int) $o['price'] : ' &middot; price to confirm' ?></dd>
               <?php if ($o['area'] !== ''): ?><dt>Area</dt><dd><?= h($o['area']) ?></dd><?php endif; ?>
               <?php if (order_is_ebook((string) $o['copies'])): ?><dt>E-book link</dt><dd><?php if (!empty($o['download_hash'])): ?>sent &middot; <?= (int) $o['downloads'] ?> of <?= EBOOK_MAX_DOWNLOADS ?> downloads used &middot; works until <?= h($when($o['download_expires'])) ?><?php else: ?>not sent yet<?php endif; ?></dd><?php endif; ?>
@@ -196,7 +224,17 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
               <form method="post" class="inline-form"><?= $hidden('order_status', $id) ?>
                 <label class="sr" for="st-<?= $id ?>">Status</label>
                 <select id="st-<?= $id ?>" name="status"><?php foreach (ORDER_STATUSES as $k => $label): ?><option value="<?= $k ?>"<?= $o['status'] === $k ? ' selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select>
+                <?php if (!order_is_ebook((string) $o['copies']) && !empty($o['email']) && $o['status'] !== 'sent'): ?><label class="sr" for="tr-<?= $id ?>">Tracking number</label><input id="tr-<?= $id ?>" name="tracking" maxlength="60" placeholder="Tracking no." title="Courier tracking number, emailed to the buyer when you mark it Sent" class="tracking-in"><?php endif; ?>
                 <button class="btn btn-ghost btn-small" type="submit">Update</button></form>
+              <?php if ($o['price'] === null): ?>
+                <form method="post" class="inline-form"><?= $hidden('order_price', $id) ?>
+                  <label class="sr" for="pr-<?= $id ?>">Price in rand</label>
+                  <input id="pr-<?= $id ?>" name="price" inputmode="numeric" maxlength="7" placeholder="Price R" class="price-in" required>
+                  <button class="btn btn-ghost btn-small" type="submit"><?= !empty($o['email']) ? 'Set price &amp; email invoice' : 'Set price' ?></button></form>
+              <?php elseif (!empty($o['email'])): ?>
+                <form method="post"><?= $hidden('invoice_send', $id) ?><button class="btn btn-ghost btn-small" type="submit"><?= invoice_is_paid($o) ? 'Email paid invoice' : 'Email invoice' ?></button></form>
+              <?php endif; ?>
+              <?php if ($o['price'] !== null && ($inv = invoice_link($id)) !== ''): ?><a class="btn btn-ghost btn-small" href="<?= h($inv) ?>" target="_blank" rel="noopener">View invoice</a><?php endif; ?>
               <form method="post" class="inline-form grow"><?= $hidden('order_note', $id) ?>
                 <label class="sr" for="nt-<?= $id ?>">Private note</label>
                 <input id="nt-<?= $id ?>" name="note" maxlength="1000" placeholder="Private note, e.g. paid by EFT on 4 Dec" value="<?= h($o['admin_note'] ?? '') ?>">

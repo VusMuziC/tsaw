@@ -240,3 +240,5 @@ section[id], #write-review { scroll-margin-top: 76px; }
 .supplier dt { font-weight: 700; }
 .supplier dd { margin: 0; }
 @media (max-width: 560px) { .supplier { grid-template-columns: 1fr; } .supplier dd { margin-bottom: 8px; } }
+.inline-form input.tracking-in { flex: 0 0 190px; width: 190px; }
+.inline-form input.price-in { flex: 0 0 110px; width: 110px; }

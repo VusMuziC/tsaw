@@ -26,24 +26,32 @@ the author, and a dashboard for reviews and orders. Plain PHP 8 + MySQL/MariaDB,
 ```php
 <?php return [
     'site_url'          => 'https://tsaw.co.za',
-    'author_email'      => 'Mabicisco@yahoo.com',       // gets each new review to approve
+    'author_email'      => 'the.author@gmail.com',      // private: new-order and review alerts only, never shown
+    'contact_email'     => 'info@tsaw.co.za',           // public: on the site and invoices; buyers' replies go here
+    'payment_details'   => "Bank: ...\nAccount name: ...\nAccount number: ...\nBranch code: ...", // printed on invoices
     'moderation_secret' => 'PASTE 64 RANDOM CHARACTERS', // signs the Approve/Reject links
     'amazon_url'        => '',                          // the book's Amazon page, when known
     'db'   => ['host' => 'localhost', 'name' => 'tsaw', 'user' => '...', 'pass' => '...'],
     'mail' => [
         'brevo_api_key' => '',                          // optional; without it the server's mail() is used
-        'from_email'    => 'noreply@tsaw.co.za',
+        'from_email'    => 'info@tsaw.co.za',            // the sender buyers see; verify tsaw.co.za in Brevo
         'from_name'     => 'The System Always Wins',
     ],
     // Who may sign in to /admin.php. Open /admin.php before adding anyone: it turns a
     // password into the hash to paste here (the password itself is never stored).
     'admins' => [
-        ['name' => 'Francisco', 'email' => 'Mabicisco@yahoo.com', 'password_hash' => '$2y$10$…'],
+        ['name' => 'Francisco', 'email' => 'the.author@gmail.com', 'password_hash' => '$2y$10$…'],
     ],
 ];
 ```
 
-   Make the secret with e.g. `openssl rand -hex 32`, or any long random string.
+   Make the secret with e.g. `openssl rand -hex 32`, or any long random string. It also
+   signs buyers' invoice links (or set a separate `invoice_secret`).
+
+   Emails: buyers get their invoice when they order, a receipt when the order is marked
+   Paid, and "on its way" (with the tracking number) when a printed copy is marked Sent;
+   they come from `from_email` and replies go to `contact_email`. Only `author_email`
+   gets the new-order alerts.
 
 Without the settings file the page still shows the book; the review form says
 "Reviews open soon".
