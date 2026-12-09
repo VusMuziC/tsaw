@@ -206,6 +206,7 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
               <span>The author may contact me about this order. My details are used only for it. <a href="/privacy.php">Privacy</a></span></label>
             <button type="submit" class="btn btn-primary">Send my order</button>
             <p class="hint">No payment now: <?= h(BOOK_AUTHOR) ?> contacts you to arrange payment and delivery. The e-book is sent as a personal download link once paid.</p>
+            <p class="hint">Delivery by The Courier Guy, cancellations and refunds: <a href="/terms.php">Terms, delivery &amp; refunds</a>.</p>
           </form>
           <p class="or">or</p>
         <?php endif; ?>
