@@ -14,7 +14,7 @@ page_head('Terms, delivery and refunds | ' . BOOK_TITLE, 'Terms and conditions f
 <main id="main" class="section">
   <div class="wrap narrow prose terms">
     <h1>Terms and conditions</h1>
-    <p><strong>The System Always Wins (TSAW)</strong> &middot; <a href="https://www.tsaw.co.za">www.tsaw.co.za</a> &middot; Effective date: 18 January 2026</p>
+    <p><strong>The System Always Wins (TSAW)</strong> &middot; <a href="https://www.tsaw.co.za">www.tsaw.co.za</a> &middot; Effective date: 9 December 2026</p>
 
     <nav class="toc" aria-label="On this page">
       <a href="#products">Products and prices</a>

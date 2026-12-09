@@ -173,6 +173,7 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
           <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies</p>
           <p><span class="price">R<?= (int) $cfg['price_ebook'] ?></span> E-book (PDF)</p>
         </div>
+        <p class="hint">Paperback prices include standard delivery anywhere in South Africa by The Courier Guy. The e-book has no delivery charge.</p>
         <?php if ($lastOrder): ?>
           <div class="notice notice-ok" role="status">Thank you! Your order <strong><?= h(order_ref($lastOrder)) ?></strong> has been sent to <?= h(BOOK_AUTHOR) ?>, who will contact you to arrange payment<?= !empty($_SESSION['last_order_ebook']) ? '. Your e-book download link follows by email once it is paid.' : ' and delivery.' ?></div>
         <?php elseif ($db): ?>
