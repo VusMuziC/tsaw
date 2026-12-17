@@ -254,3 +254,8 @@ section[id], #write-review { scroll-margin-top: 76px; }
 
 /* E-book chosen: no delivery, so the delivery fields go away (no script: :has) */
 .order-form:has(input[name="copies"][value="ebook"]:checked) .delivery-only { display: none; }
+
+/* Dashboard: PayFast payment notices */
+.pf-notices { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 14px; display: block; overflow-x: auto; }
+.pf-notices th, .pf-notices td { text-align: left; padding: 6px 10px; border-bottom: 1px solid rgba(0,0,0,.1); white-space: nowrap; }
+.pf-notices td:last-child { white-space: normal; min-width: 220px; }

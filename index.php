@@ -184,7 +184,12 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
               <h3 id="popup-title">Thank you for your order</h3>
               <p>Your order number is <strong><?= h(order_ref($lastOrder)) ?></strong>.</p>
               <?php if ($lastEmail !== ''): ?><p><?= !empty($_SESSION['last_order_more']) ? 'A confirmation has been emailed to' : 'Your invoice has been emailed to' ?> <strong><?= h($lastEmail) ?></strong>. If it is not in your inbox, check your spam folder.</p><?php endif; ?>
+              <?php $lastO = $db ? order_get($db, $lastOrder) : null; if ($lastO && payfast_can_pay($lastO)): ?>
+                <p><a class="btn btn-primary" href="<?= h(payfast_pay_link($lastOrder)) ?>">Pay now with PayFast &middot; R<?= (int) $lastO['price'] ?></a></p>
+                <p class="hint">Card, Instant EFT and other ways, on PayFast&rsquo;s secure page.<?= $lastEbook ? ' Your download link arrives by email within minutes of paying.' : ' Once it is paid, your book is sent by The Courier Guy.' ?> You can also pay later from your invoice<?= $lastEmail !== '' ? ' email' : '' ?>, or by bank transfer.</p>
+              <?php else: ?>
               <p><?= h(BOOK_AUTHOR) ?> will contact you to arrange payment<?= $lastEbook ? '. Once it is paid, your e-book download link arrives by email.' : '. Once it is paid, your book is sent by The Courier Guy.' ?></p>
+              <?php endif; ?>
               <form method="dialog"><button class="btn btn-primary" type="submit" autofocus>OK</button></form>
             </div>
           </dialog>

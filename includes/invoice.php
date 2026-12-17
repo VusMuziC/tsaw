@@ -14,6 +14,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/payfast.php';
+
 const SUPPLIER = [
     'trading'  => 'The System Always Wins (TSAW)',
     'status'   => 'Sole Proprietor',
@@ -90,10 +92,14 @@ function invoice_html(array $o): string
     $pay = '';
     if (!$paid && $price !== null) {
         $details = trim((string) (tsaw_config()['payment_details'] ?? ''));
+        $online = payfast_can_pay($o) ? payfast_pay_link($id) : '';
         $pay = '<div style="margin-top:16px;padding:12px 14px;background:#f6f1e4;border-radius:6px">'
             . '<strong>How to pay</strong><br>'
+            . ($online !== '' ? '<a href="' . h($online) . '" style="background:#e2b04a;color:#0b1424;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:bold;margin:8px 0">Pay now with PayFast</a><br>'
+                . '<span style="font-size:14px;color:#555">Card, Instant EFT and other ways, on PayFast&rsquo;s secure page.</span>'
+                . ($details !== '' ? '<br><br><strong>Or by bank transfer</strong><br>' : '') : '')
             . ($details !== '' ? nl2br(h($details)) . '<br>Use <strong>' . h(order_ref($id)) . '</strong> as the payment reference.'
-                : h(BOOK_AUTHOR) . ' will contact you on ' . h($o['phone']) . ' to arrange payment. Use <strong>' . h(order_ref($id)) . '</strong> as the payment reference.')
+                : ($online !== '' ? '' : h(BOOK_AUTHOR) . ' will contact you on ' . h($o['phone']) . ' to arrange payment. Use <strong>' . h(order_ref($id)) . '</strong> as the payment reference.'))
             . '</div>';
     }
     return '<div style="font-family:Georgia,serif;max-width:640px;color:#222;line-height:1.5">'
@@ -130,7 +136,11 @@ function invoice_text(array $o): string
         . ($paid ? 'Total paid: ' : 'Total due: ') . invoice_money($price) . "\n";
     if (!$paid && $price !== null) {
         $details = trim((string) (tsaw_config()['payment_details'] ?? ''));
-        $t .= "\nHow to pay: " . ($details !== '' ? $details : BOOK_AUTHOR . ' will contact you to arrange payment.') . "\nPayment reference: " . order_ref($id) . "\n";
+        $online = payfast_can_pay($o) ? payfast_pay_link($id) : '';
+        if ($online !== '') $t .= "\nPay now with PayFast (card, Instant EFT and other ways): {$online}\n";
+        if ($details !== '' || $online === '') {
+            $t .= "\n" . ($online !== '' ? 'Or by bank transfer: ' : 'How to pay: ') . ($details !== '' ? $details : BOOK_AUTHOR . ' will contact you to arrange payment.') . "\nPayment reference: " . order_ref($id) . "\n";
+        }
     }
     return $t;
 }

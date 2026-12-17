@@ -182,7 +182,7 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
     <nav class="tabs" aria-label="Dashboard sections">
       <a href="/admin.php?view=reviews"<?= $view === 'reviews' ? ' aria-current="page"' : '' ?>>Reviews<?php if ($counts['pending']): ?> <span class="badge"><?= $counts['pending'] ?> waiting</span><?php endif; ?></a>
       <a href="/admin.php?view=orders"<?= $view === 'orders' ? ' aria-current="page"' : '' ?>>Orders<?php if ($counts['new']): ?> <span class="badge"><?= $counts['new'] ?> new</span><?php endif; ?></a>
-      <a href="/admin.php?view=email"<?= $view === 'email' ? ' aria-current="page"' : '' ?>>Email check</a>
+      <a href="/admin.php?view=email"<?= $view === 'email' ? ' aria-current="page"' : '' ?>>Email &amp; PayFast</a>
     </nav>
     <?php if ($view === 'email'):
       $mc = tsaw_config()['mail']; $key = (string) ($mc['brevo_api_key'] ?? ''); $cf = tsaw_config();
@@ -205,6 +205,32 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
         <label for="mt-to">Send a test email to</label>
         <input id="mt-to" name="to" type="email" required value="<?= h((string) $cf['author_email']) ?>">
         <button class="btn btn-primary btn-small" type="submit">Send test</button></form>
+
+      <?php $pc = payfast_check(); $notices = $db ? payfast_recent_notices($db) : []; ?>
+      <h2 id="payfast">PayFast</h2>
+      <p class="muted">Online payments, read from <code>payfast</code> in tsaw-config.php. The key and passphrase are never shown.</p>
+      <dl class="order-dl">
+        <?= $row('Paying online', $pc['enabled'] ? 'on: invoices show Pay now with PayFast' : 'off: invoices show the bank details only', $pc['enabled']) ?>
+        <?= $row('Mode', $pc['mode'] === 'live' ? 'live (real payments)' : 'sandbox (test payments)', $pc['mode'] === 'live') ?>
+        <?= $row('Merchant ID', $pc['merchant_id'] !== '' ? $pc['merchant_id'] : 'not set', $pc['merchant_id'] !== '') ?>
+        <?= $row('Merchant key', $pc['key'], $pc['key'] !== 'not set') ?>
+        <?= $row('Passphrase', $pc['passphrase'], $pc['passphrase'] !== 'not set') ?>
+        <?= $row('Payment notices go to', rtrim($cf['site_url'], '/') . '/payfast-notify.php', true) ?>
+      </dl>
+      <?php if ($pc['problems']): ?>
+        <div class="notice notice-error" role="status"><ul><?php foreach ($pc['problems'] as $pr): ?><li><?= h($pr) ?></li><?php endforeach; ?></ul></div>
+      <?php endif; ?>
+      <h3>Latest payment notices</h3>
+      <?php if (!$notices): ?>
+        <p class="muted">None yet. Each payment PayFast tells the site about is listed here with what was done.</p>
+      <?php else: ?>
+        <table class="pf-notices"><thead><tr><th>When</th><th>Order</th><th>PayFast ID</th><th>Status</th><th>Amount</th><th>Result</th></tr></thead><tbody>
+          <?php foreach ($notices as $n): ?>
+            <tr><td><?= h($when($n['created_at'])) ?></td><td><?= $n['order_id'] ? h(order_ref((int) $n['order_id'])) : '&ndash;' ?></td><td><?= h((string) $n['pf_payment_id']) ?></td>
+              <td><?= h((string) $n['payment_status']) ?></td><td><?= $n['amount'] !== null && $n['amount'] !== '' ? 'R' . h($n['amount']) : '' ?></td><td><?= h($n['result']) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody></table>
+      <?php endif; ?>
     <?php else: ?>
     <p class="filters">
       <?php foreach ($filters as $k => $label): ?>
@@ -243,7 +269,7 @@ page_head('Dashboard | ' . BOOK_TITLE, 'The author\'s dashboard.', false);
               <dt>Name</dt><dd><?= h($o['name']) ?></dd>
               <dt>Phone</dt><dd><a href="tel:<?= h(preg_replace('/[^\d+]/', '', $o['phone'])) ?>"><?= h($o['phone']) ?></a> &middot; <a href="https://wa.me/<?= h(order_wa_number($o['phone'])) ?>" rel="noopener" target="_blank">WhatsApp</a></dd>
               <?php if (!empty($o['email'])): ?><dt>Email</dt><dd><a href="mailto:<?= h($o['email']) ?>"><?= h($o['email']) ?></a></dd><?php endif; ?>
-              <dt>Invoice</dt><dd><?= h(order_ref($id)) ?> &middot; <?= invoice_is_paid($o) ? 'paid' : ($o['price'] === null ? 'price to confirm' : 'amount due') ?></dd>
+              <dt>Invoice</dt><dd><?= h(order_ref($id)) ?> &middot; <?= invoice_is_paid($o) ? 'paid' . (($o['paid_via'] ?? '') === 'payfast' ? ' with PayFast' . (!empty($o['pf_payment_id']) ? ' (PayFast ID ' . h($o['pf_payment_id']) . ')' : '') : '') : ($o['price'] === null ? 'price to confirm' : 'amount due') ?></dd>
               <dt>Copies</dt><dd><?= h($opt['label']) ?><?= $o['price'] !== null ? ' &middot; R' . (int) $o['price'] : ' &middot; price to confirm' ?></dd>
               <?php if ($o['area'] !== ''): ?><dt>Area</dt><dd><?= h($o['area']) ?></dd><?php endif; ?>
               <?php if (order_is_ebook((string) $o['copies'])): ?><dt>E-book link</dt><dd><?php if (!empty($o['download_hash'])): ?>sent &middot; <?= (int) $o['downloads'] ?> of <?= EBOOK_MAX_DOWNLOADS ?> downloads used &middot; works until <?= h($when($o['download_expires'])) ?><?php else: ?>not sent yet<?php endif; ?></dd><?php endif; ?>
