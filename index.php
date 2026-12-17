@@ -172,7 +172,8 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
         <h3>Order from the author</h3>
         <div class="prices">
           <p><span class="price">R<?= (int) $cfg['price_one'] ?></span> 1 copy</p>
-          <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies</p>
+          <?php $save2 = 2 * (int) $cfg['price_one'] - (int) $cfg['price_two']; ?>
+          <p><span class="price">R<?= (int) $cfg['price_two'] ?></span> 2 copies<?= $save2 > 0 ? ' <span class="save">save R' . $save2 . '</span>' : '' ?></p>
           <p><span class="price">R<?= (int) $cfg['price_ebook'] ?></span> E-book (PDF)</p>
         </div>
         <p class="hint">Paperback prices include standard delivery anywhere in South Africa by The Courier Guy. The e-book has no delivery charge.</p>
@@ -206,7 +207,7 @@ page_head(BOOK_TITLE . ': ' . BOOK_SUBTITLE . ' | ' . BOOK_AUTHOR,
               <legend>How many copies?</legend>
               <?php foreach (order_options() as $k => $opt): ?>
                 <label class="choice"><input type="radio" name="copies" value="<?= h($k) ?>"<?= ($orderOld['copies'] ?? '1') === $k ? ' checked' : '' ?>>
-                  <span><?= h($opt['label']) ?><?= $opt['price'] !== null ? ' &middot; R' . (int) $opt['price'] : ' &middot; price confirmed by the author' ?><?= $k === 'ebook' ? '<small>Download link by email once paid. Needs your email address.</small>' : '' ?></span></label>
+                  <span><?= h($opt['label']) ?><?= $opt['price'] !== null ? ' &middot; R' . (int) $opt['price'] : ' &middot; price confirmed by the author' ?><?= !empty($opt['save']) ? ' (save R' . (int) $opt['save'] . ')' : '' ?><?= $k === 'ebook' ? '<small>Download link by email once paid. Needs your email address.</small>' : '' ?></span></label>
               <?php endforeach; ?>
             </fieldset>
             <div class="field-row">

@@ -37,6 +37,7 @@ page_head('Terms, delivery and refunds | ' . BOOK_TITLE, 'Terms and conditions f
       <thead><tr><th scope="col">Product</th><th scope="col">Price</th></tr></thead>
       <tbody>
         <tr><td>Physical paperback book, including standard delivery within South Africa</td><td>R<?= $paperback ?>.00</td></tr>
+        <tr><td>Two paperback books ordered together, including standard delivery within South Africa</td><td>R<?= (int) $cfg['price_two'] ?>.00</td></tr>
         <tr><td>Digital eBook in PDF format</td><td>R<?= $ebook ?>.00</td></tr>
       </tbody>
     </table>
