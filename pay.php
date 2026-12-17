@@ -13,8 +13,10 @@ tsaw_headers();
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
-// This page's one form goes to PayFast; still no scripts at all.
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'none'; form-action https://www.payfast.co.za https://sandbox.payfast.co.za; frame-ancestors 'none'; base-uri 'none'");
+// This page's one form goes to PayFast, which forwards it to its own payment pages on
+// other addresses (PayFast by network): a browser checks form-action on every hop of that
+// forwarding, so any https address is allowed here. Still no scripts at all.
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'none'; form-action https:; frame-ancestors 'none'; base-uri 'none'");
 
 $id = (int) ($_GET['o'] ?? 0);
 $t = (string) ($_GET['t'] ?? '');
