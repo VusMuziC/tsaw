@@ -11,9 +11,11 @@ the author, and a dashboard for reviews and orders. Plain PHP 8 + MySQL/MariaDB,
 | `moderate.php` | Approve / reject page opened from the author's email |
 | `admin.php` | The author's dashboard: reviews and orders (sign-in) |
 | `download.php` | E-book download from a buyer's personal link |
+| `pay.php` | Pay for an order with PayFast (from the invoice link) |
+| `payfast-notify.php` | Where PayFast confirms a payment (ITN) |
 | `privacy.php` | Privacy notice (POPIA) |
 | `includes/` | Settings loader, database, email, review logic, layout (blocked from the web) |
-| `sql/schema.sql` | The `reviews` table (blocked from the web) |
+| `sql/schema.sql` | The database tables (blocked from the web) |
 | `assets/` | Cover, share image, favicon, styles |
 
 ## Set-up on Plesk (once)
@@ -37,6 +39,9 @@ the author, and a dashboard for reviews and orders. Plain PHP 8 + MySQL/MariaDB,
         'from_email'    => 'info@tsaw.co.za',            // the sender buyers see; verify tsaw.co.za in Brevo
         'from_name'     => 'The System Always Wins',
     ],
+    // Online payments with PayFast (TSAW's own merchant account, my.payfast.io →
+    // Settings → Developer settings). Leave out to keep bank transfer only.
+    'payfast' => ['merchant_id' => '...', 'merchant_key' => '...', 'passphrase' => '...', 'mode' => 'live'],
     // Who may sign in to /admin.php. Open /admin.php before adding anyone: it turns a
     // password into the hash to paste here (the password itself is never stored).
     'admins' => [
@@ -80,10 +85,31 @@ Without the settings file the page still shows the book; the review form says
    `tsaw-private/tsaw-ebook.pdf` (or set `'ebook_file'` in tsaw-config.php to another path).
 2. A buyer chooses *E-book (PDF)* on the order form (email required). The author is emailed
    as for any order.
-3. Once paid, the author presses **Paid: send download link** on the order in the dashboard.
-   The buyer is emailed a personal link: 7 days, 5 downloads; only a hash of it is stored.
+3. Paid with PayFast: the link goes out by itself. Paid by bank transfer: the author
+   presses **Paid: send download link** on the order in the dashboard. The buyer is emailed a personal link: 7 days, 5 downloads; only a hash of it is stored.
    **Send a new link** replaces it. Opening the link shows a button; the file is sent only
    when it is pressed, so email scanners don't use up downloads.
+
+## Paying with PayFast
+1. **Set up once:** on my.payfast.io (TSAW's own account), Settings → Developer settings:
+   generate a **passphrase** and copy the merchant ID, merchant key and passphrase into the
+   `payfast` block of tsaw-config.php. Run `sql/schema.sql` again (adds the payment columns
+   and the notices table). Dashboard → **Email & PayFast** shows whether it is on.
+2. **Buyers** see **Pay now with PayFast** in the pop-up after ordering, on their invoice
+   and in the invoice email (card, Instant EFT and the other ways PayFast offers). Bank
+   transfer stays on the invoice. An order with "more than 2 copies" gets the button once
+   its price is set.
+3. **When PayFast confirms the payment** (`payfast-notify.php`: signature, PayFast's own
+   server confirmation, the amount), the order is marked **Paid**, the buyer gets the
+   receipt, and an **e-book buyer gets the download link at once**. The author is emailed
+   either way; a paperback then waits to be posted.
+4. **A notice that is turned away** (wrong amount, not confirmed by PayFast…) emails the
+   author with the payment details. Check it on my.payfast.io; if the money is there, mark
+   the order Paid in the dashboard. Every notice is listed under **Email & PayFast**.
+
+Built with what Bid Environment learned: no blank fields are posted, values are signed
+with PHP's own `urlencode()`, and PayFast's new notice servers are accepted when PayFast
+confirms the notice.
 
 ## The dashboard (`/admin.php`)
 - **Reviews:** waiting / on the site / hidden / all; Approve, Reject or Hide, Delete.
@@ -93,6 +119,3 @@ Without the settings file the page still shows the book; the review form says
   in 15 minutes pause sign-in; a session ends after 8 hours unused. Not indexed by search
   engines.
 
-## Coming next
-Buying direct from the site: e-book (download link by email) and hardcopy (delivery
-address), paid through the author's own PayFast account.

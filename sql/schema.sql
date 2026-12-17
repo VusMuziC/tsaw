@@ -52,3 +52,21 @@ ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS download_hash    CHAR(64) DEFAULT NULL,   -- sha256 of the emailed link's token
   ADD COLUMN IF NOT EXISTS download_expires DATETIME DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS downloads        INT NOT NULL DEFAULT 0;
+
+-- PayFast online payments (added later; safe to run again on an existing database).
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS paid_via      VARCHAR(20) DEFAULT NULL,   -- 'payfast' when PayFast confirmed it
+  ADD COLUMN IF NOT EXISTS pf_payment_id VARCHAR(64) DEFAULT NULL,   -- PayFast's reference for the payment
+  ADD COLUMN IF NOT EXISTS paid_at       DATETIME    DEFAULT NULL;
+
+-- Every PayFast payment notice and what was done with it (shown in the dashboard).
+CREATE TABLE IF NOT EXISTS payfast_notices (
+  id              INT AUTO_INCREMENT PRIMARY KEY,
+  order_id        INT          DEFAULT NULL,
+  pf_payment_id   VARCHAR(64)  DEFAULT NULL,
+  payment_status  VARCHAR(20)  DEFAULT NULL,
+  amount          VARCHAR(20)  DEFAULT NULL,
+  result          VARCHAR(255) NOT NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_pfn_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
