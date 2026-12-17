@@ -27,7 +27,7 @@ function order_options(): array
     $c = tsaw_config();
     return [
         '1'    => ['label' => '1 copy', 'price' => (int) $c['price_one']],
-        '2'    => ['label' => '2 copies', 'price' => (int) $c['price_two']],
+        '2'    => ['label' => '2 copies', 'price' => (int) $c['price_two'], 'save' => max(0, 2 * (int) $c['price_one'] - (int) $c['price_two'])],
         'more' => ['label' => 'More than 2 copies', 'price' => null], // the author confirms the price
         'ebook' => ['label' => 'E-book (PDF)', 'price' => (int) $c['price_ebook']],
     ];

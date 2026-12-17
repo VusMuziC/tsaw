@@ -259,3 +259,6 @@ section[id], #write-review { scroll-margin-top: 76px; }
 .pf-notices { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 14px; display: block; overflow-x: auto; }
 .pf-notices th, .pf-notices td { text-align: left; padding: 6px 10px; border-bottom: 1px solid rgba(0,0,0,.1); white-space: nowrap; }
 .pf-notices td:last-child { white-space: normal; min-width: 220px; }
+
+/* "save R20" next to a discounted price */
+.save { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-size: 13px; font-weight: 700; vertical-align: middle; }
